@@ -40,6 +40,25 @@ The links open the HTML files on GitHub. For the rendered reports and working ex
 
 The bundle contains `index.html`, `manifest.json`, and `evidence/<excerpt-id>.json` for each selected excerpt. The versioned manifest records each excerpt’s SHA-256, its JSON Pointer in the derivative, derivative and original IDs, collection context, findings, and attributed decisions. Original files, local source paths, and unselected values stay with the assessor.
 
-`verify` checks the bundle inventory, hashes, evidence references, retest rules, and the exact generated HTML. Hashes detect changes against a trusted manifest. A rewritten unsigned manifest and matching files can pass verification. Collector and reviewer details are declarations, and the bundle carries the selected JSON without the private source collection needed to corroborate it.
+`verify` checks the bundle inventory, hashes, evidence references, retest rules, and the exact generated HTML. The original unsigned bundles from v0.1.0 still work and report their unsigned status. Hashes detect changes against a trusted manifest. A rewritten unsigned manifest and matching files can pass unsigned verification.
 
-Run the workflow tests with `cargo test --locked`.
+## Signed publisher handoff
+
+The publisher can attach a detached [Minisign](https://github.com/jedisct1/minisign) signature over the exact bytes of `manifest.json`. Keep the signing key in a separate publisher-controlled directory. For a first handoff, create a password-protected key pair once and sign the completed bundle.
+
+```sh
+minisign -G -p ../publisher.pub -s ../publisher.key
+quirekit sign out/comparable --secret-key ../publisher.key
+```
+
+Quirekit checks the bundle before signing and adds `manifest.json.minisig`. The signing command prints the public key's SHA-256 fingerprint, computed over the decoded Minisign public key bytes. Send `out/comparable/` as a directory or archive. Give the reviewer `publisher.pub` separately and confirm the fingerprint over an authenticated channel they already trust. Keep the public key outside the received directory.
+
+```sh
+quirekit verify received/comparable --public-key publisher.pub --fingerprint EXPECTED_SHA256
+```
+
+Replace `EXPECTED_SHA256` with the confirmed 64-digit fingerprint. A separately trusted public key also works on its own with `--public-key`. That option requires a valid signature and fails if the signature is removed. A bundle carrying a signature requires an external public key. An unsigned bundle can still be checked with `quirekit verify <bundle>`. Reviewers expecting a signed handoff should always use `--public-key`.
+
+An independent Minisign CLI can check the same detached signature with `minisign -Vm received/comparable/manifest.json -p publisher.pub`. Use Quirekit for the full check of the signed manifest, selected files and report. The signature authenticates the manifest against the trusted publisher key. The assessment claims, capture provenance, and reviewer identity remain declarations in that manifest.
+
+Run the workflow tests with `cargo test --locked`. They generate disposable signing keys at runtime. Set `QUIREKIT_TEST_MINISIGN` to a Minisign executable to exercise interoperability in both directions.

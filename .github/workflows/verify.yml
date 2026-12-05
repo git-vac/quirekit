@@ -1,0 +1,42 @@
+name: Verify bundles
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  workflow:
+    name: Bundle workflow (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Set up stable Rust
+        run: rustup toolchain install stable --profile minimal
+      - name: Install Minisign for interoperability testing
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends minisign
+      - name: Test bundle and signature workflows
+        env:
+          QUIREKIT_TEST_MINISIGN: ${{ runner.os == 'Linux' && 'minisign' || '' }}
+        run: cargo +stable test --locked
+      - name: Build and verify both retest examples
+        shell: bash
+        run: |
+          cargo +stable build --locked
+          cargo +stable run --locked --example prepare-fixtures -- example
+          cargo +stable run --locked -- build --case example/comparable.json --out out/comparable
+          cargo +stable run --locked -- build --case example/inconclusive.json --out out/inconclusive
+          cargo +stable run --locked -- verify out/comparable
+          cargo +stable run --locked -- verify out/inconclusive
+          cargo +stable run --locked -- verify reports/comparable
+          cargo +stable run --locked -- verify reports/inconclusive
