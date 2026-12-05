@@ -1,4 +1,4 @@
-use std::fs;
+use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -28,6 +28,41 @@ fn build(case: &Path, out: &Path) -> Output {
         .arg(out)
         .output()
         .unwrap()
+}
+
+fn disposable_key(directory: &Path, name: &str) -> (PathBuf, PathBuf) {
+    let public = directory.join(format!("{name}.pub"));
+    let secret = directory.join(format!("{name}.key"));
+    minisign::KeyPair::generate_and_write_unencrypted_keypair(
+        File::create(&public).unwrap(),
+        File::create(&secret).unwrap(),
+        None,
+    )
+    .unwrap();
+    (public, secret)
+}
+
+fn sign_bundle(bundle: &Path, secret: &Path) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_quirekit"))
+        .arg("sign")
+        .arg(bundle)
+        .arg("--secret-key")
+        .arg(secret)
+        .output()
+        .unwrap()
+}
+
+fn verify_signed(bundle: &Path, public: &Path, fingerprint: Option<&str>) -> Output {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_quirekit"));
+    command
+        .arg("verify")
+        .arg(bundle)
+        .arg("--public-key")
+        .arg(public);
+    if let Some(fingerprint) = fingerprint {
+        command.arg("--fingerprint").arg(fingerprint);
+    }
+    command.output().unwrap()
 }
 
 fn success(output: Output) -> String {
@@ -189,6 +224,188 @@ fn catches_tampering_missing_files_and_extra_files() {
     fs::remove_file(extra).unwrap();
     fs::write(out.join("index.html"), b"replacement report").unwrap();
     failure(cli(&["verify"], &[&out]), "index.html differs");
+}
+
+#[test]
+fn verifies_signed_bundles_against_a_pinned_external_key() {
+    let (temp, source) = fixture();
+    let bundle = temp.path().join("bundle");
+    let case = source.join("comparable.json");
+    success(build(&case, &bundle));
+    let (public, secret) = disposable_key(temp.path(), "publisher");
+    let (wrong_public, wrong_secret) = disposable_key(temp.path(), "replacement");
+    let signature = bundle.join("manifest.json.minisig");
+    failure(
+        verify_signed(&bundle, &public, None),
+        "requires a usable manifest.json.minisig",
+    );
+
+    let signed = success(sign_bundle(&bundle, &secret));
+    let fingerprint = signed
+        .split_whitespace()
+        .last()
+        .unwrap()
+        .trim_end_matches('.');
+    assert_eq!(fingerprint.len(), 64);
+    assert_no_private_material(&bundle);
+    let contents: Vec<_> = fs::read_dir(&bundle)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect();
+    assert_eq!(contents.len(), 4, "only the detached signature is added");
+    let original_signature = fs::read(&signature).unwrap();
+    failure(
+        sign_bundle(&bundle, &wrong_secret),
+        "already has manifest.json.minisig",
+    );
+    assert_eq!(fs::read(&signature).unwrap(), original_signature);
+    failure(
+        cli(&["verify"], &[&bundle]),
+        "supply an independently trusted --public-key",
+    );
+
+    let moved = temp.path().join("copied-bundle");
+    copy_dir(&bundle, &moved);
+    let verified = success(verify_signed(&moved, &public, Some(fingerprint)));
+    assert!(verified.contains("Manifest signature verified"));
+    assert!(verified.contains("reviewer identity remain declarations"));
+    assert!(verified.contains(fingerprint));
+    failure(
+        verify_signed(&moved, &wrong_public, None),
+        "manifest signature verification failed",
+    );
+    failure(
+        verify_signed(&moved, &public, Some("invalid")),
+        "fingerprint must be a 64-digit",
+    );
+
+    let substituted = temp.path().join("substituted");
+    success(build(&case, &substituted));
+    success(sign_bundle(&substituted, &wrong_secret));
+    fs::copy(
+        substituted.join("manifest.json.minisig"),
+        moved.join("manifest.json.minisig"),
+    )
+    .unwrap();
+    failure(
+        verify_signed(&moved, &public, Some(fingerprint)),
+        "manifest signature verification failed",
+    );
+    failure(
+        verify_signed(&moved, &wrong_public, Some(fingerprint)),
+        "public key fingerprint mismatch",
+    );
+    let embedded_key = moved.join("publisher.pub");
+    fs::copy(&wrong_public, &embedded_key).unwrap();
+    failure(
+        verify_signed(&moved, &embedded_key, None),
+        "key file must be outside the bundle",
+    );
+    failure(
+        verify_signed(&moved, &wrong_public, None),
+        "unexpected bundle entry",
+    );
+}
+
+#[test]
+fn signed_verification_rejects_changes_to_evidence_manifest_and_signature() {
+    let (temp, source) = fixture();
+    let bundle = temp.path().join("bundle");
+    success(build(&source.join("inconclusive.json"), &bundle));
+    let (public, secret) = disposable_key(temp.path(), "publisher");
+    let artifact = bundle.join("evidence/inconclusive-state.json");
+    let original = fs::read(&artifact).unwrap();
+    fs::write(&artifact, b"{}\n").unwrap();
+    failure(
+        sign_bundle(&bundle, &secret),
+        "SHA-256 mismatch: evidence/inconclusive-state.json",
+    );
+    let signature = bundle.join("manifest.json.minisig");
+    assert!(!signature.exists());
+    fs::write(&artifact, &original).unwrap();
+    success(sign_bundle(&bundle, &secret));
+    fs::write(&artifact, b"{}\n").unwrap();
+    failure(
+        verify_signed(&bundle, &public, None),
+        "SHA-256 mismatch: evidence/inconclusive-state.json",
+    );
+    fs::write(&artifact, original).unwrap();
+
+    let manifest = bundle.join("manifest.json");
+    let manifest_bytes = fs::read(&manifest).unwrap();
+    let mut reformatted = manifest_bytes.clone();
+    reformatted.push(b'\n');
+    fs::write(&manifest, &reformatted).unwrap();
+    failure(
+        verify_signed(&bundle, &public, None),
+        "manifest signature verification failed",
+    );
+    let detached = fs::read(&signature).unwrap();
+    fs::remove_file(&signature).unwrap();
+    failure(
+        verify_signed(&bundle, &public, None),
+        "requires a usable manifest.json.minisig",
+    );
+    let unsigned = success(cli(&["verify"], &[&bundle]));
+    assert!(unsigned.contains("Unsigned bundle"));
+    assert!(!unsigned.contains("Manifest signature verified"));
+
+    fs::write(&manifest, manifest_bytes).unwrap();
+    fs::write(&signature, b"not a signature\n").unwrap();
+    failure(
+        verify_signed(&bundle, &public, None),
+        "reading manifest.json.minisig",
+    );
+    #[cfg(unix)]
+    {
+        let outside = temp.path().join("outside.minisig");
+        fs::write(&outside, &detached).unwrap();
+        fs::remove_file(&signature).unwrap();
+        std::os::unix::fs::symlink(&outside, &signature).unwrap();
+        failure(
+            verify_signed(&bundle, &public, None),
+            "links and reparse points are not allowed",
+        );
+        fs::remove_file(&signature).unwrap();
+    }
+    fs::write(&signature, detached).unwrap();
+    success(verify_signed(&bundle, &public, None));
+}
+
+#[test]
+fn interoperates_with_the_minisign_cli_when_configured() {
+    let Some(minisign) =
+        std::env::var_os("QUIREKIT_TEST_MINISIGN").filter(|value| !value.is_empty())
+    else {
+        return;
+    };
+    let (temp, source) = fixture();
+    let bundle = temp.path().join("bundle");
+    success(build(&source.join("comparable.json"), &bundle));
+    let (public, secret) = disposable_key(temp.path(), "publisher");
+    let manifest = bundle.join("manifest.json");
+    let signature = bundle.join("manifest.json.minisig");
+    success(sign_bundle(&bundle, &secret));
+    success(
+        Command::new(&minisign)
+            .arg("-Vm")
+            .arg(&manifest)
+            .arg("-p")
+            .arg(&public)
+            .output()
+            .unwrap(),
+    );
+    fs::remove_file(&signature).unwrap();
+    success(
+        Command::new(&minisign)
+            .arg("-Sm")
+            .arg(&manifest)
+            .arg("-s")
+            .arg(&secret)
+            .output()
+            .unwrap(),
+    );
+    success(verify_signed(&bundle, &public, None));
 }
 
 #[test]

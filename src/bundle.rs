@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::path::Path;
+use std::io::{ErrorKind, Write};
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
 use serde::Serialize;
@@ -9,9 +10,10 @@ use sha2::{Digest, Sha256};
 
 use crate::input;
 use crate::model::{self, Case, Excerpt, Manifest, SCHEMA_VERSION};
-use crate::report;
+use crate::{report, signature};
 
 const MANIFEST: &str = "manifest.json";
+const SIGNATURE: &str = "manifest.json.minisig";
 const REPORT: &str = "index.html";
 const EVIDENCE: &str = "evidence";
 
@@ -241,15 +243,22 @@ fn check_entries<'a>(dir: &Path, expected: impl IntoIterator<Item = &'a str>) ->
     Ok(())
 }
 
-pub fn verify(bundle: &Path) -> Result<usize> {
+fn read_manifest(bundle: &Path) -> Result<(PathBuf, Vec<u8>)> {
     input::checked_entry(bundle, true)?;
     let root = bundle.canonicalize()?;
     let manifest_file =
         input::resolve(&root, MANIFEST, false).context("bundle has no usable manifest")?;
+    Ok((
+        root,
+        fs::read(manifest_file).context("reading manifest.json")?,
+    ))
+}
+
+fn validate_bundle(root: &Path, manifest_bytes: &[u8], signed: bool) -> Result<usize> {
     let manifest: Manifest =
-        serde_json::from_slice(&fs::read(manifest_file)?).context("reading manifest.json")?;
+        serde_json::from_slice(manifest_bytes).context("parsing manifest.json")?;
     validate_manifest(&manifest)?;
-    let evidence_dir = input::resolve(&root, EVIDENCE, true)?;
+    let evidence_dir = input::resolve(root, EVIDENCE, true)?;
     let mut values = BTreeMap::new();
     for excerpt in &manifest.evidence {
         let name = excerpt.file();
@@ -269,13 +278,71 @@ pub fn verify(bundle: &Path) -> Result<usize> {
     let comparisons = model::compare(&manifest, &values)?;
     let html = report::render(&manifest, &comparisons, &values)?;
     let report_path =
-        input::resolve(&root, REPORT, false).context("bundle has no usable index.html")?;
+        input::resolve(root, REPORT, false).context("bundle has no usable index.html")?;
     ensure!(
         fs::read(report_path)? == html.as_bytes(),
         "index.html differs from the report generated from this manifest and its evidence"
     );
-    check_entries(&root, [MANIFEST, REPORT, EVIDENCE])?;
+    let signature = signed.then_some(SIGNATURE);
+    check_entries(
+        root,
+        [MANIFEST, REPORT, EVIDENCE].into_iter().chain(signature),
+    )?;
     let names: Vec<_> = manifest.evidence.iter().map(Excerpt::file).collect();
     check_entries(&evidence_dir, names.iter().map(String::as_str))?;
     Ok(values.len())
+}
+
+fn has_signature(root: &Path) -> Result<bool> {
+    match fs::symlink_metadata(root.join(SIGNATURE)) {
+        Ok(_) => Ok(true),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(error).context("checking for manifest.json.minisig"),
+    }
+}
+
+pub fn verify(
+    bundle: &Path,
+    public_key: Option<&Path>,
+    expected: Option<&str>,
+) -> Result<(usize, Option<String>)> {
+    let (root, manifest) = read_manifest(bundle)?;
+    let publisher = match public_key {
+        Some(path) => {
+            let sig_file = input::resolve(&root, SIGNATURE, false)
+                .context("signed verification requires a usable manifest.json.minisig")?;
+            Some(signature::verify(
+                &root, path, &sig_file, &manifest, expected,
+            )?)
+        }
+        None => {
+            ensure!(
+                !has_signature(&root)?,
+                "bundle has a detached signature; supply an independently trusted --public-key"
+            );
+            None
+        }
+    };
+    let count = validate_bundle(&root, &manifest, publisher.is_some())?;
+    Ok((count, publisher))
+}
+
+pub fn sign(bundle: &Path, secret_key: &Path) -> Result<String> {
+    let (root, manifest) = read_manifest(bundle)?;
+    ensure!(
+        !has_signature(&root)?,
+        "bundle already has manifest.json.minisig"
+    );
+    validate_bundle(&root, &manifest, false)?;
+    let (detached, fingerprint) = signature::sign(&root, secret_key, &manifest)?;
+
+    let mut temporary =
+        tempfile::NamedTempFile::new_in(&root).context("staging detached signature")?;
+    temporary
+        .write_all(&detached)
+        .context("writing detached signature")?;
+    temporary
+        .persist_noclobber(root.join(SIGNATURE))
+        .context("publishing manifest.json.minisig")?;
+    Ok(fingerprint)
 }
