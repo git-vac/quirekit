@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "title": "Tenant isolation in a fictional support desk · Inconclusive retest",
+  "originals": [
+    {
+      "id": "original-original-request",
+      "path": "original-original-request.json",
+      "collection": {
+        "collector": "Nora Bell · assessment trace collector",
+        "method": "Synthetic request-trace summary",
+        "collected_at": "2026-03-03T10:12:03Z"
+      }
+    },
+    {
+      "id": "original-original-state",
+      "path": "original-original-state.json",
+      "collection": {
+        "collector": "Imani Vale · independent state collector",
+        "method": "Synthetic read-only before/after record snapshots",
+        "collected_at": "2026-03-03T10:12:09Z"
+      }
+    },
+    {
+      "id": "original-inconclusive-request",
+      "path": "original-inconclusive-request.json",
+      "collection": {
+        "collector": "Nora Bell · assessment trace collector",
+        "method": "Synthetic request-trace summary",
+        "collected_at": "2026-03-10T10:12:03Z"
+      }
+    },
+    {
+      "id": "original-inconclusive-state",
+      "path": "original-inconclusive-state.json",
+      "collection": {
+        "collector": "Imani Vale · independent state collector",
+        "method": "Synthetic read-only before/after record snapshots",
+        "collected_at": "2026-03-10T10:12:09Z"
+      }
+    }
+  ],
+  "derivatives": [
+    {
+      "id": "redacted-original-request",
+      "original": "original-original-request",
+      "path": "redacted-original-request.json",
+      "transformation": "Selected recorded fields, retained synthetic account labels, removed unrelated ticket content."
+    },
+    {
+      "id": "redacted-original-state",
+      "original": "original-original-state",
+      "path": "redacted-original-state.json",
+      "transformation": "Selected recorded fields, retained synthetic account labels, removed unrelated ticket content."
+    },
+    {
+      "id": "redacted-inconclusive-request",
+      "original": "original-inconclusive-request",
+      "path": "redacted-inconclusive-request.json",
+      "transformation": "Selected recorded fields, retained synthetic account labels, removed unrelated ticket content."
+    },
+    {
+      "id": "redacted-inconclusive-state",
+      "original": "original-inconclusive-state",
+      "path": "redacted-inconclusive-state.json",
+      "transformation": "Selected recorded fields, retained synthetic account labels, removed unrelated ticket content."
+    }
+  ],
+  "selection": [
+    {
+      "id": "original-request",
+      "derivative": "redacted-original-request",
+      "pointer": "/trace"
+    },
+    {
+      "id": "original-state",
+      "derivative": "redacted-original-state",
+      "pointer": "/snapshot"
+    },
+    {
+      "id": "inconclusive-request",
+      "derivative": "redacted-inconclusive-request",
+      "pointer": "/trace"
+    },
+    {
+      "id": "inconclusive-state",
+      "derivative": "redacted-inconclusive-state",
+      "pointer": "/snapshot"
+    }
+  ],
+  "findings": [
+    {
+      "id": "SUP-01",
+      "title": "Cross-tenant priority change",
+      "original": {
+        "request": "original-request",
+        "state": "original-state",
+        "claims": [
+          {
+            "text": "A Birch agent’s request to change an Alder ticket’s priority returned HTTP 200.",
+            "evidence": [
+              "original-request"
+            ]
+          },
+          {
+            "text": "The independent snapshot shows that Alder ticket 184 moved from normal to urgent.",
+            "evidence": [
+              "original-state"
+            ]
+          }
+        ]
+      },
+      "retest": {
+        "request": "inconclusive-request",
+        "state": "inconclusive-state",
+        "claims": [
+          {
+            "text": "After remediation, a Birch observer received HTTP 403.",
+            "evidence": [
+              "inconclusive-request"
+            ]
+          },
+          {
+            "text": "The independent snapshot shows that Alder ticket 184 stayed at normal.",
+            "evidence": [
+              "inconclusive-state"
+            ]
+          }
+        ]
+      },
+      "decision": {
+        "reviewer": "Mira Chen · fictional reviewer",
+        "reviewed_at": "2026-03-10T12:15:00Z",
+        "disposition": "open",
+        "scope": "The denial and unchanged state apply to Birch observer-02 in this fixture. Birch agent-07 remains open for review.",
+        "rationale": "The original assessment used agent-07. This retest used observer-02, so its denial does not establish how the original actor would fare.",
+        "evidence": [
+          "original-request",
+          "original-state",
+          "inconclusive-request",
+          "inconclusive-state"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "title": "Tenant isolation in a fictional support desk · Inconclusive retest",
+  "evidence": [
+    {
+      "id": "original-request",
+      "derivative": "redacted-original-request",
+      "original": "original-original-request",
+      "pointer": "/trace",
+      "collection": {
+        "collector": "Nora Bell · assessment trace collector",
+        "method": "Synthetic request-trace summary",
+        "collected_at": "2026-03-03T10:12:03Z"
+      },
+      "transformation": "Selected recorded fields, retained synthetic account labels, removed unrelated ticket content.",
+      "sha256": "1f9c0c391da105731ea9f8d3d899362bec9c6b6595b314cbac4667cba7d69295"
+    },
+    {
+      "id": "original-state",
+      "derivative": "redacted-original-state",
+      "original": "original-original-state",
+      "pointer": "/snapshot",
+      "collection": {
+        "collector": "Imani Vale · independent state collector",
+        "method": "Synthetic read-only before/after record snapshots",
+        "collected_at": "2026-03-03T10:12:09Z"
+      },
+      "transformation": "Selected recorded fields, retained synthetic account labels, removed unrelated ticket content.",
+      "sha256": "cd3f3d9806e9d5bca1e65c108722dde60b245afb001015f7a6fbee2e7a031195"
+    },
+    {
+      "id": "inconclusive-request",
+      "derivative": "redacted-inconclusive-request",
+      "original": "original-inconclusive-request",
+      "pointer": "/trace",
+      "collection": {
+        "collector": "Nora Bell · assessment trace collector",
+        "method": "Synthetic request-trace summary",
+        "collected_at": "2026-03-10T10:12:03Z"
+      },
+      "transformation": "Selected recorded fields, retained synthetic account labels, removed unrelated ticket content.",
+      "sha256": "be33973e55e72f09459b5ecf29c5f971965d568571868a9755c2af205518e0eb"
+    },
+    {
+      "id": "inconclusive-state",
+      "derivative": "redacted-inconclusive-state",
+      "original": "original-inconclusive-state",
+      "pointer": "/snapshot",
+      "collection": {
+        "collector": "Imani Vale · independent state collector",
+        "method": "Synthetic read-only before/after record snapshots",
+        "collected_at": "2026-03-10T10:12:09Z"
+      },
+      "transformation": "Selected recorded fields, retained synthetic account labels, removed unrelated ticket content.",
+      "sha256": "11dd06cfb3adf74f4f665b4aaaef71f0cc13fc2ffc8e3bbcbb901990f20b3ad5"
+    }
+  ],
+  "findings": [
+    {
+      "id": "SUP-01",
+      "title": "Cross-tenant priority change",
+      "original": {
+        "request": "original-request",
+        "state": "original-state",
+        "claims": [
+          {
+            "text": "A Birch agent’s request to change an Alder ticket’s priority returned HTTP 200.",
+            "evidence": [
+              "original-request"
+            ]
+          },
+          {
+            "text": "The independent snapshot shows that Alder ticket 184 moved from normal to urgent.",
+            "evidence": [
+              "original-state"
+            ]
+          }
+        ]
+      },
+      "retest": {
+        "request": "inconclusive-request",
+        "state": "inconclusive-state",
+        "claims": [
+          {
+            "text": "After remediation, a Birch observer received HTTP 403.",
+            "evidence": [
+              "inconclusive-request"
+            ]
+          },
+          {
+            "text": "The independent snapshot shows that Alder ticket 184 stayed at normal.",
+            "evidence": [
+              "inconclusive-state"
+            ]
+          }
+        ]
+      },
+      "decision": {
+        "reviewer": "Mira Chen · fictional reviewer",
+        "reviewed_at": "2026-03-10T12:15:00Z",
+        "disposition": "open",
+        "scope": "The denial and unchanged state apply to Birch observer-02 in this fixture. Birch agent-07 remains open for review.",
+        "rationale": "The original assessment used agent-07. This retest used observer-02, so its denial does not establish how the original actor would fare.",
+        "evidence": [
+          "original-request",
+          "original-state",
+          "inconclusive-request",
+          "inconclusive-state"
+        ]
+      }
+    }
+  ]
+}

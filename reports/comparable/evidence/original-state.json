@@ -1,0 +1,6 @@
+{
+  "after": "urgent",
+  "before": "normal",
+  "fixture": "Two-tenant priority fixture v1",
+  "target": "Alder / ticket-184"
+}

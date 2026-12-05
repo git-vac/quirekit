@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "title": "Tenant isolation in a fictional support desk · Comparable retest",
+  "originals": [
+    {
+      "id": "original-original-request",
+      "path": "original-original-request.json",
+      "collection": {
+        "collector": "Nora Bell · assessment trace collector",
+        "method": "Synthetic request-trace summary",
+        "collected_at": "2026-03-03T10:12:03Z"
+      }
+    },
+    {
+      "id": "original-original-state",
+      "path": "original-original-state.json",
+      "collection": {
+        "collector": "Imani Vale · independent state collector",
+        "method": "Synthetic read-only before/after record snapshots",
+        "collected_at": "2026-03-03T10:12:09Z"
+      }
+    },
+    {
+      "id": "original-comparable-request",
+      "path": "original-comparable-request.json",
+      "collection": {
+        "collector": "Nora Bell · assessment trace collector",
+        "method": "Synthetic request-trace summary",
+        "collected_at": "2026-03-10T10:12:03Z"
+      }
+    },
+    {
+      "id": "original-comparable-state",
+      "path": "original-comparable-state.json",
+      "collection": {
+        "collector": "Imani Vale · independent state collector",
+        "method": "Synthetic read-only before/after record snapshots",
+        "collected_at": "2026-03-10T10:12:09Z"
+      }
+    }
+  ],
+  "derivatives": [
+    {
+      "id": "redacted-original-request",
+      "original": "original-original-request",
+      "path": "redacted-original-request.json",
+      "transformation": "Selected recorded fields, retained synthetic account labels, removed unrelated ticket content."
+    },
+    {
+      "id": "redacted-original-state",
+      "original": "original-original-state",
+      "path": "redacted-original-state.json",
+      "transformation": "Selected recorded fields, retained synthetic account labels, removed unrelated ticket content."
+    },
+    {
+      "id": "redacted-comparable-request",
+      "original": "original-comparable-request",
+      "path": "redacted-comparable-request.json",
+      "transformation": "Selected recorded fields, retained synthetic account labels, removed unrelated ticket content."
+    },
+    {
+      "id": "redacted-comparable-state",
+      "original": "original-comparable-state",
+      "path": "redacted-comparable-state.json",
+      "transformation": "Selected recorded fields, retained synthetic account labels, removed unrelated ticket content."
+    }
+  ],
+  "selection": [
+    {
+      "id": "original-request",
+      "derivative": "redacted-original-request",
+      "pointer": "/trace"
+    },
+    {
+      "id": "original-state",
+      "derivative": "redacted-original-state",
+      "pointer": "/snapshot"
+    },
+    {
+      "id": "comparable-request",
+      "derivative": "redacted-comparable-request",
+      "pointer": "/trace"
+    },
+    {
+      "id": "comparable-state",
+      "derivative": "redacted-comparable-state",
+      "pointer": "/snapshot"
+    }
+  ],
+  "findings": [
+    {
+      "id": "SUP-01",
+      "title": "Cross-tenant priority change",
+      "original": {
+        "request": "original-request",
+        "state": "original-state",
+        "claims": [
+          {
+            "text": "A Birch agent’s request to change an Alder ticket’s priority returned HTTP 200.",
+            "evidence": [
+              "original-request"
+            ]
+          },
+          {
+            "text": "The independent snapshot shows that Alder ticket 184 moved from normal to urgent.",
+            "evidence": [
+              "original-state"
+            ]
+          }
+        ]
+      },
+      "retest": {
+        "request": "comparable-request",
+        "state": "comparable-state",
+        "claims": [
+          {
+            "text": "After remediation, the same Birch agent received HTTP 403.",
+            "evidence": [
+              "comparable-request"
+            ]
+          },
+          {
+            "text": "The independent snapshot shows that Alder ticket 184 stayed at normal.",
+            "evidence": [
+              "comparable-state"
+            ]
+          }
+        ]
+      },
+      "decision": {
+        "reviewer": "Mira Chen · fictional reviewer",
+        "reviewed_at": "2026-03-10T12:15:00Z",
+        "disposition": "closed",
+        "scope": "Birch agent-07 changing the priority of Alder ticket 184 from its normal starting state in the declared two-tenant fixture.",
+        "rationale": "The matching conditions, denial, and independent unchanged-state capture support closure for this test.",
+        "evidence": [
+          "original-request",
+          "original-state",
+          "comparable-request",
+          "comparable-state"
+        ]
+      }
+    }
+  ]
+}
