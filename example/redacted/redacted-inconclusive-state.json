@@ -1,0 +1,8 @@
+{
+  "snapshot": {
+    "target": "Alder / ticket-184",
+    "fixture": "Two-tenant priority fixture v1",
+    "before": "normal",
+    "after": "normal"
+  }
+}

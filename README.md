@@ -1,30 +1,45 @@
+<img src="assets/quirekit.png" width="112" height="112" alt="Quirekit logo">
+
 # Quirekit
 
-At retest, a client asks which finding was fixed, what the original assessor actually observed, and whether the second test covered the same conditions. Quirekit is a proposed local evidence compiler for assessment teams answering those questions.
+Quirekit compiles selected assessment evidence into an offline review bundle. A reviewer can see what the assessor observed, compare the conditions exercised at retest, and open the exact excerpt behind each claim. The reviewer records the decision and its scope.
 
-An assessor selects artifacts and records a claim. A reviewer should be able to open the exact supporting excerpt, understand its limitations, and follow the claim through remediation and retest.
+## Quickstart
 
-**Status — design brief.** The first deliverable is an offline review bundle built from a fictional assessment.
+Build with a current stable Rust toolchain, or download a packaged build from [GitHub Releases](https://github.com/git-vac/quirekit/releases).
 
-## First case
+```sh
+cargo build --locked
+cargo run --locked --example prepare-fixtures -- example
+cargo run --locked -- build --case example/comparable.json --out out/comparable
+cargo run --locked -- build --case example/inconclusive.json --out out/inconclusive
+cargo run --locked -- verify out/comparable
+cargo run --locked -- verify out/inconclusive
+```
 
-An assessor records a tenant-isolation finding supported by a request trace and an independently captured state change. A second assessment records a denial. If the second test used a different identity or fixture, the report should flag the mismatch and leave the finding open for review.
+Open `out/comparable/index.html` and `out/inconclusive/index.html` directly in a browser. Copy the entire bundle directory to move it. Both commands work with local files, and a copied bundle opens and verifies without the source case. `build` requires a new output directory. If publication is interrupted after the output directory was created, run `verify` to check completeness and retry with a fresh path. Quirekit publishes `manifest.json` last.
 
-## Bundle design
+## Compare the example reports
 
-| Component | Purpose |
-| --- | --- |
-| Evidence manifest | Record artifact hashes, collection context, stable IDs and excerpt locations |
-| Finding record | Link each claim to selected evidence and identify the reviewer |
-| Retest comparison | Check identity, operation and fixture compatibility before proposing a disposition |
-| Export | Produce a portable HTML report and a manifest for the selected, redacted artifacts |
+The Birch and Alder support tenants, their users, and all captures are fictional. `prepare-fixtures` generates the synthetic original captures in the ignored `example/private/` directory. The original trace records HTTP 200. A separate state capture records the change to Alder’s ticket.
 
-Original and redacted artifacts need distinct identities. Hashes can detect changes against a trusted manifest. Reviewer attribution and provenance require their own records.
+| Generated report | What the retest establishes | Recorded reviewer decision |
+| --- | --- | --- |
+| [Comparable](reports/comparable/index.html) | The same actor, operation, target, fixture, and starting state produced HTTP 403. The independent capture shows the ticket stayed at normal priority. | Closed under the tested conditions |
+| [Inconclusive](reports/inconclusive/index.html) | An observer received the same HTTP 403 and the ticket stayed unchanged. The original request used an agent identity. | Open for review |
 
-## Proposed stack
+The links open the HTML files on GitHub. For the rendered reports and working excerpt links, download the example bundles from the release or open the checked-out files directly on disk.
 
-Use **Rust** with **clap** for the CLI and **Serde** for versioned manifests. Start with a directory bundle and static HTML so reviewers can work offline. Add **SQLite** when cross-engagement queries become useful. An optional AI assistant could draft evidence-linked summaries from explicitly selected excerpts, with human review before export.
+## Prepare a case
 
-## Release criterion
+- Start with one of the case JSON files in `example/`. List originals under `private/` and client-facing JSON derivatives under `redacted/`, both relative to the case file. Give every artifact a distinct stable ID, declare the source for each derivative, and describe its transformation and original collection context. Use client-safe IDs and metadata because the selection includes them. Artifact IDs use lowercase letters, digits, hyphens, and underscores and start with a letter or digit. Paths use portable ASCII names with `/` separators. Quirekit rejects traversal, symbolic links, Windows junctions, and other reparse points. Keep the source tree unchanged during compilation.
+- Give each selected excerpt an ID, a derivative ID, and a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901). `/trace` selects the `trace` member, `/records/0` selects the first array item, and the empty pointer selects the whole document. `~0` and `~1` encode `~` and `/` in member names. Quirekit rejects unresolved pointers and duplicate object keys. It serializes the selected JSON value into its own file. Review selected values, case prose, and provenance for disclosure before sending a bundle.
+- Link every claim and reviewer decision to excerpt IDs. For each phase, the request excerpt supplies `actor`, `operation`, `target`, `fixture`, and `http_status`. A different original supplies the state excerpt with `target`, `fixture`, `before`, and `after`. Version 1 expects the original to record a successful request and a state change. It accepts a reviewer’s `closed` disposition only when the conditions match, the retest records HTTP 403, and the separate state capture shows no change. A reviewer can keep a comparable finding open.
 
-Build a bundle, open it on another machine, verify its references, and detect a modified artifact. Ship comparable and inconclusive retest fixtures so reviewers can see how each judgment was reached.
+## Bundle and verification
+
+The bundle contains `index.html`, `manifest.json`, and `evidence/<excerpt-id>.json` for each selected excerpt. The versioned manifest records each excerpt’s SHA-256, its JSON Pointer in the derivative, derivative and original IDs, collection context, findings, and attributed decisions. Original files, local source paths, and unselected values stay with the assessor.
+
+`verify` checks the bundle inventory, hashes, evidence references, retest rules, and the exact generated HTML. Hashes detect changes against a trusted manifest. A rewritten unsigned manifest and matching files can pass verification. Collector and reviewer details are declarations, and the bundle carries the selected JSON without the private source collection needed to corroborate it.
+
+Run the workflow tests with `cargo test --locked`.

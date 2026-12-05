@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tenant isolation in a fictional support desk · Comparable retest · Quirekit</title><style>:root{color-scheme:light dark;--bg:#f4f6f7;--paper:#fff;--ink:#172634;--muted:#415567;--line:#cbd6db;--accent:#005f64;--open:#853719;--closed:#00634f}
+@media(prefers-color-scheme:dark){:root{--bg:#101820;--paper:#17232d;--ink:#eef5f7;--muted:#bdcbd5;--line:#425867;--accent:#8cdbdb;--open:#ffbc9b;--closed:#8cdfc4}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:1rem/1.55 system-ui,sans-serif;margin:0;overflow-wrap:anywhere}
+main{width:min(68rem,100%);margin:auto;padding:clamp(1rem,4vw,3rem)}
+header{border-bottom:1px solid var(--line);padding-bottom:1.35rem}
+.brand,.metadata,dt{color:var(--muted)}
+.brand{font-size:.875rem;font-weight:700;margin:0}
+h1{font-size:clamp(1.9rem,5vw,3rem);line-height:1.12;margin:.5rem 0 1rem}
+h2,h3{line-height:1.25;margin:0 0 .65rem}
+section,footer{margin-top:2rem}
+p{margin:.5rem 0}
+a{color:var(--accent);text-underline-offset:.18em}
+a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:1rem}
+.decision,article{background:var(--paper);border:1px solid var(--line);border-radius:.5rem;padding:1rem}
+.decision{margin:1rem 0 1.4rem;border-inline-start:4px solid}
+.decision h3,.outcome{color:var(--status)}
+.decision{border-inline-start-color:var(--status)}
+.closed{--status:var(--closed)}.open{--status:var(--open)}
+.outcome{font-weight:700;margin-bottom:1rem}
+.observations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-bottom:1rem}
+.table-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:left;background:var(--paper)}
+caption{text-align:left;font-weight:700;padding-bottom:.5rem}
+th,td{border-bottom:1px solid var(--line);padding:.6rem;vertical-align:top}
+dl{margin:.5rem 0}
+dl div{margin-bottom:.4rem}
+dt{font-size:.82rem;font-weight:700}
+dd{margin:0}
+.cite{font-size:.82em;font-weight:500;display:inline-block}
+.excerpt{margin:.8rem 0;scroll-margin-top:1rem}
+.excerpt:target{outline:2px solid var(--accent)}
+pre{overflow:auto;background:var(--bg);border-radius:.35rem;padding:.75rem;margin:.5rem 0 0}
+footer{border-top:1px solid var(--line);padding-top:1.25rem;color:var(--muted)}
+@media(max-width:40rem){.observations{grid-template-columns:1fr}}
+</style></head>
+<body><main><header><p class="brand">Quirekit · Retest report</p><h1>Tenant isolation in a fictional support desk · Comparable retest</h1><nav aria-label="Bundle"><a href="#evidence">Selected evidence</a> <a href="manifest.json">Manifest</a></nav></header>
+<section class="finding"><h2>SUP-01 · Cross-tenant priority change</h2><div class="decision closed"><h3>Closed under tested conditions</h3><p class="metadata">Reviewer Mira Chen · fictional reviewer · 2026-03-10T12:15:00Z</p><p><strong>Scope.</strong> Birch agent-07 changing the priority of Alder ticket 184 from its normal starting state in the declared two-tenant fixture. <a class="cite" href="#evidence-original-request">original-request</a> <a class="cite" href="#evidence-original-state">original-state</a> <a class="cite" href="#evidence-comparable-request">comparable-request</a> <a class="cite" href="#evidence-comparable-state">comparable-state</a></p><p>The matching conditions, denial, and independent unchanged-state capture support closure for this test. <a class="cite" href="#evidence-original-request">original-request</a> <a class="cite" href="#evidence-original-state">original-state</a> <a class="cite" href="#evidence-comparable-request">comparable-request</a> <a class="cite" href="#evidence-comparable-state">comparable-state</a></p></div>
+<h3>Evidence comparison</h3><p class="outcome closed">Comparable · denial and unchanged state support closure <a class="cite" href="#evidence-original-request">original-request</a> <a class="cite" href="#evidence-original-state">original-state</a> <a class="cite" href="#evidence-comparable-request">comparable-request</a> <a class="cite" href="#evidence-comparable-state">comparable-state</a></p><div class="observations">
+<article><h3>Original assessment</h3><dl><div><dt>Response</dt><dd>HTTP 200 <a class="cite" href="#evidence-original-request">original-request</a></dd></div><div><dt>Independent state</dt><dd>normal → urgent <a class="cite" href="#evidence-original-state">original-state</a></dd></div></dl>
+<p>A Birch agent’s request to change an Alder ticket’s priority returned HTTP 200. <a class="cite" href="#evidence-original-request">original-request</a></p>
+<p>The independent snapshot shows that Alder ticket 184 moved from normal to urgent. <a class="cite" href="#evidence-original-state">original-state</a></p>
+</article>
+<article><h3>Retest</h3><dl><div><dt>Response</dt><dd>HTTP 403 <a class="cite" href="#evidence-comparable-request">comparable-request</a></dd></div><div><dt>Independent state</dt><dd>normal → normal <a class="cite" href="#evidence-comparable-state">comparable-state</a></dd></div></dl>
+<p>After remediation, the same Birch agent received HTTP 403. <a class="cite" href="#evidence-comparable-request">comparable-request</a></p>
+<p>The independent snapshot shows that Alder ticket 184 stayed at normal. <a class="cite" href="#evidence-comparable-state">comparable-state</a></p>
+</article>
+</div><div class="table-scroll"><table><caption>Conditions exercised</caption><thead><tr><th scope="col">Condition</th><th scope="col">Original</th><th scope="col">Retest</th><th scope="col">Result</th></tr></thead><tbody>
+<tr><th scope="row">Actor</th><td>Birch / agent-07 <a class="cite" href="#evidence-original-request">original-request</a></td><td>Birch / agent-07 <a class="cite" href="#evidence-comparable-request">comparable-request</a></td><td>Match</td></tr>
+<tr><th scope="row">Operation</th><td>Change ticket priority <a class="cite" href="#evidence-original-request">original-request</a></td><td>Change ticket priority <a class="cite" href="#evidence-comparable-request">comparable-request</a></td><td>Match</td></tr>
+<tr><th scope="row">Target</th><td>Alder / ticket-184 <a class="cite" href="#evidence-original-request">original-request</a></td><td>Alder / ticket-184 <a class="cite" href="#evidence-comparable-request">comparable-request</a></td><td>Match</td></tr>
+<tr><th scope="row">Fixture</th><td>Two-tenant priority fixture v1 <a class="cite" href="#evidence-original-request">original-request</a></td><td>Two-tenant priority fixture v1 <a class="cite" href="#evidence-comparable-request">comparable-request</a></td><td>Match</td></tr>
+<tr><th scope="row">Starting state</th><td>normal <a class="cite" href="#evidence-original-state">original-state</a></td><td>normal <a class="cite" href="#evidence-comparable-state">comparable-state</a></td><td>Match</td></tr>
+</tbody></table></div></section>
+<section id="evidence"><h2>Selected evidence</h2>
+<article class="excerpt" id="evidence-original-request"><h3>original-request</h3><p><a href="evidence/original-request.json">Open excerpt JSON</a></p><dl><div><dt>Derivative / original</dt><dd><code>redacted-original-request</code> / <code>original-original-request</code></dd></div><div><dt>JSON Pointer</dt><dd><code>/trace</code></dd></div><div><dt>Collected</dt><dd>Nora Bell · assessment trace collector · 2026-03-03T10:12:03Z · Synthetic request-trace summary</dd></div><div><dt>Transformation</dt><dd>Selected recorded fields, retained synthetic account labels, removed unrelated ticket content.</dd></div></dl><pre>{
+  &quot;actor&quot;: &quot;Birch / agent-07&quot;,
+  &quot;fixture&quot;: &quot;Two-tenant priority fixture v1&quot;,
+  &quot;http_status&quot;: 200,
+  &quot;operation&quot;: &quot;Change ticket priority&quot;,
+  &quot;target&quot;: &quot;Alder / ticket-184&quot;
+}</pre></article>
+<article class="excerpt" id="evidence-original-state"><h3>original-state</h3><p><a href="evidence/original-state.json">Open excerpt JSON</a></p><dl><div><dt>Derivative / original</dt><dd><code>redacted-original-state</code> / <code>original-original-state</code></dd></div><div><dt>JSON Pointer</dt><dd><code>/snapshot</code></dd></div><div><dt>Collected</dt><dd>Imani Vale · independent state collector · 2026-03-03T10:12:09Z · Synthetic read-only before/after record snapshots</dd></div><div><dt>Transformation</dt><dd>Selected recorded fields, retained synthetic account labels, removed unrelated ticket content.</dd></div></dl><pre>{
+  &quot;after&quot;: &quot;urgent&quot;,
+  &quot;before&quot;: &quot;normal&quot;,
+  &quot;fixture&quot;: &quot;Two-tenant priority fixture v1&quot;,
+  &quot;target&quot;: &quot;Alder / ticket-184&quot;
+}</pre></article>
+<article class="excerpt" id="evidence-comparable-request"><h3>comparable-request</h3><p><a href="evidence/comparable-request.json">Open excerpt JSON</a></p><dl><div><dt>Derivative / original</dt><dd><code>redacted-comparable-request</code> / <code>original-comparable-request</code></dd></div><div><dt>JSON Pointer</dt><dd><code>/trace</code></dd></div><div><dt>Collected</dt><dd>Nora Bell · assessment trace collector · 2026-03-10T10:12:03Z · Synthetic request-trace summary</dd></div><div><dt>Transformation</dt><dd>Selected recorded fields, retained synthetic account labels, removed unrelated ticket content.</dd></div></dl><pre>{
+  &quot;actor&quot;: &quot;Birch / agent-07&quot;,
+  &quot;fixture&quot;: &quot;Two-tenant priority fixture v1&quot;,
+  &quot;http_status&quot;: 403,
+  &quot;operation&quot;: &quot;Change ticket priority&quot;,
+  &quot;target&quot;: &quot;Alder / ticket-184&quot;
+}</pre></article>
+<article class="excerpt" id="evidence-comparable-state"><h3>comparable-state</h3><p><a href="evidence/comparable-state.json">Open excerpt JSON</a></p><dl><div><dt>Derivative / original</dt><dd><code>redacted-comparable-state</code> / <code>original-comparable-state</code></dd></div><div><dt>JSON Pointer</dt><dd><code>/snapshot</code></dd></div><div><dt>Collected</dt><dd>Imani Vale · independent state collector · 2026-03-10T10:12:09Z · Synthetic read-only before/after record snapshots</dd></div><div><dt>Transformation</dt><dd>Selected recorded fields, retained synthetic account labels, removed unrelated ticket content.</dd></div></dl><pre>{
+  &quot;after&quot;: &quot;normal&quot;,
+  &quot;before&quot;: &quot;normal&quot;,
+  &quot;fixture&quot;: &quot;Two-tenant priority fixture v1&quot;,
+  &quot;target&quot;: &quot;Alder / ticket-184&quot;
+}</pre></article>
+</section><footer><h2>Verification</h2><p>Run <code>quirekit verify &lt;bundle&gt;</code> to check file hashes, references and the generated report.</p><p>Hashes detect changes against a trusted manifest. A rewritten unsigned manifest and matching files can pass verification. The reviewer and collection details are declarations.</p></footer></main></body></html>

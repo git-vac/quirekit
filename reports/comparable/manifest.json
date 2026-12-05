@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "title": "Tenant isolation in a fictional support desk · Comparable retest",
+  "evidence": [
+    {
+      "id": "original-request",
+      "derivative": "redacted-original-request",
+      "original": "original-original-request",
+      "pointer": "/trace",
+      "collection": {
+        "collector": "Nora Bell · assessment trace collector",
+        "method": "Synthetic request-trace summary",
+        "collected_at": "2026-03-03T10:12:03Z"
+      },
+      "transformation": "Selected recorded fields, retained synthetic account labels, removed unrelated ticket content.",
+      "sha256": "1f9c0c391da105731ea9f8d3d899362bec9c6b6595b314cbac4667cba7d69295"
+    },
+    {
+      "id": "original-state",
+      "derivative": "redacted-original-state",
+      "original": "original-original-state",
+      "pointer": "/snapshot",
+      "collection": {
+        "collector": "Imani Vale · independent state collector",
+        "method": "Synthetic read-only before/after record snapshots",
+        "collected_at": "2026-03-03T10:12:09Z"
+      },
+      "transformation": "Selected recorded fields, retained synthetic account labels, removed unrelated ticket content.",
+      "sha256": "cd3f3d9806e9d5bca1e65c108722dde60b245afb001015f7a6fbee2e7a031195"
+    },
+    {
+      "id": "comparable-request",
+      "derivative": "redacted-comparable-request",
+      "original": "original-comparable-request",
+      "pointer": "/trace",
+      "collection": {
+        "collector": "Nora Bell · assessment trace collector",
+        "method": "Synthetic request-trace summary",
+        "collected_at": "2026-03-10T10:12:03Z"
+      },
+      "transformation": "Selected recorded fields, retained synthetic account labels, removed unrelated ticket content.",
+      "sha256": "de8da5fd055e7cf83a04ba4cf2aa4bb9523209f5bf1c154c89620d2c34c793b8"
+    },
+    {
+      "id": "comparable-state",
+      "derivative": "redacted-comparable-state",
+      "original": "original-comparable-state",
+      "pointer": "/snapshot",
+      "collection": {
+        "collector": "Imani Vale · independent state collector",
+        "method": "Synthetic read-only before/after record snapshots",
+        "collected_at": "2026-03-10T10:12:09Z"
+      },
+      "transformation": "Selected recorded fields, retained synthetic account labels, removed unrelated ticket content.",
+      "sha256": "11dd06cfb3adf74f4f665b4aaaef71f0cc13fc2ffc8e3bbcbb901990f20b3ad5"
+    }
+  ],
+  "findings": [
+    {
+      "id": "SUP-01",
+      "title": "Cross-tenant priority change",
+      "original": {
+        "request": "original-request",
+        "state": "original-state",
+        "claims": [
+          {
+            "text": "A Birch agent’s request to change an Alder ticket’s priority returned HTTP 200.",
+            "evidence": [
+              "original-request"
+            ]
+          },
+          {
+            "text": "The independent snapshot shows that Alder ticket 184 moved from normal to urgent.",
+            "evidence": [
+              "original-state"
+            ]
+          }
+        ]
+      },
+      "retest": {
+        "request": "comparable-request",
+        "state": "comparable-state",
+        "claims": [
+          {
+            "text": "After remediation, the same Birch agent received HTTP 403.",
+            "evidence": [
+              "comparable-request"
+            ]
+          },
+          {
+            "text": "The independent snapshot shows that Alder ticket 184 stayed at normal.",
+            "evidence": [
+              "comparable-state"
+            ]
+          }
+        ]
+      },
+      "decision": {
+        "reviewer": "Mira Chen · fictional reviewer",
+        "reviewed_at": "2026-03-10T12:15:00Z",
+        "disposition": "closed",
+        "scope": "Birch agent-07 changing the priority of Alder ticket 184 from its normal starting state in the declared two-tenant fixture.",
+        "rationale": "The matching conditions, denial, and independent unchanged-state capture support closure for this test.",
+        "evidence": [
+          "original-request",
+          "original-state",
+          "comparable-request",
+          "comparable-state"
+        ]
+      }
+    }
+  ]
+}

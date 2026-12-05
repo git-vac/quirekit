@@ -1,0 +1,9 @@
+{
+  "snapshot": {
+    "target": "Alder / ticket-184",
+    "fixture": "Two-tenant priority fixture v1",
+    "before": "normal",
+    "after": "urgent"
+  },
+  "unselected_context": "QUIREKIT_UNSELECTED_8D63174B"
+}

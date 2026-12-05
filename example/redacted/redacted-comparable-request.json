@@ -1,0 +1,9 @@
+{
+  "trace": {
+    "actor": "Birch / agent-07",
+    "operation": "Change ticket priority",
+    "target": "Alder / ticket-184",
+    "fixture": "Two-tenant priority fixture v1",
+    "http_status": 403
+  }
+}

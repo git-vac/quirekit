@@ -1,0 +1,7 @@
+{
+  "actor": "Birch / agent-07",
+  "fixture": "Two-tenant priority fixture v1",
+  "http_status": 403,
+  "operation": "Change ticket priority",
+  "target": "Alder / ticket-184"
+}
