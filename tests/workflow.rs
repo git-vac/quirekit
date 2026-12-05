@@ -1,4 +1,4 @@
-use std::fs::{self, File};
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -33,12 +33,9 @@ fn build(case: &Path, out: &Path) -> Output {
 fn disposable_key(directory: &Path, name: &str) -> (PathBuf, PathBuf) {
     let public = directory.join(format!("{name}.pub"));
     let secret = directory.join(format!("{name}.key"));
-    minisign::KeyPair::generate_and_write_unencrypted_keypair(
-        File::create(&public).unwrap(),
-        File::create(&secret).unwrap(),
-        None,
-    )
-    .unwrap();
+    let keys = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
+    fs::write(&public, keys.pk.to_box().unwrap().to_bytes()).unwrap();
+    fs::write(&secret, keys.sk.to_box(None).unwrap().to_bytes()).unwrap();
     (public, secret)
 }
 
@@ -304,6 +301,11 @@ fn verifies_signed_bundles_against_a_pinned_external_key() {
     failure(
         verify_signed(&moved, &wrong_public, None),
         "unexpected bundle entry",
+    );
+    fs::copy(&wrong_public, &public).unwrap();
+    failure(
+        verify_signed(&moved, &public, Some(fingerprint)),
+        "public key fingerprint mismatch",
     );
 }
 

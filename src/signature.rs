@@ -1,8 +1,9 @@
+use std::fs;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
-use minisign::{PublicKey, SecretKey, SignatureBox};
+use minisign::{PublicKey, SecretKey, SecretKeyBox, SignatureBox};
 use sha2::{Digest, Sha256};
 
 use crate::input;
@@ -23,7 +24,11 @@ fn fingerprint(key: &PublicKey) -> String {
 
 pub fn sign(root: &Path, path: &Path, manifest: &[u8]) -> Result<(Vec<u8>, String)> {
     let path = external_key(root, path)?;
-    let secret = SecretKey::from_file(path, None).context("loading Minisign secret key")?;
+    let boxed =
+        SecretKeyBox::from(fs::read_to_string(path).context("reading Minisign secret key")?);
+    let secret = SecretKey::from_unencrypted_box(boxed.clone())
+        .or_else(|_| SecretKey::from_box(boxed, None))
+        .context("loading Minisign secret key")?;
     let public = PublicKey::from_secret_key(&secret).context("deriving Minisign public key")?;
     let detached = minisign::sign(
         Some(&public),
